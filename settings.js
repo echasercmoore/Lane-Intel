@@ -1,0 +1,37 @@
+/* Lane Intel mobile — settings sheet + first-run state. Keys match the extension's chrome.storage.sync names so popup.js reads them as-is. */
+(function () {
+  const $ = id => document.getElementById(id);
+  const KEYS = ['spreadsheetId', 'sourceUrl', 'secret', 'sheetName', 'bidsTab', 'defaultDays', 'defaultRadius', 'fuelPerMile', 'targetMargin', 'marginBands', 'refreshHours'];
+  const DEF = { spreadsheetId: '', sourceUrl: '', secret: '', sheetName: '', bidsTab: 'Stateside Bids', defaultDays: 90, defaultRadius: 0, fuelPerMile: 0.84, targetMargin: 15, marginBands: '15, 18, 20', refreshHours: 4 };
+  const sheet = $('settings');
+
+  async function open() {
+    const s = await chrome.storage.sync.get(DEF);
+    for (const k of KEYS) { const el = $('s-' + k); if (el) el.value = s[k] == null ? '' : String(s[k]); }
+    sheet.hidden = false;
+  }
+  function close() { sheet.hidden = true; }
+
+  async function save() {
+    const out = {};
+    for (const k of KEYS) { const el = $('s-' + k); if (!el) continue; let v = el.value.trim(); if (['defaultDays', 'fuelPerMile', 'targetMargin', 'refreshHours'].includes(k)) v = v === '' ? DEF[k] : +v; if (k === 'defaultRadius') v = v === 'zip3' ? 'zip3' : +v; out[k] = v; }
+    await chrome.storage.sync.set(out);
+    close();
+    const configured = !!(out.sourceUrl || out.spreadsheetId);
+    if (configured) { const res = await chrome.runtime.sendMessage({ type: 'refresh', reason: 'settings' }); toast(res && res.ok ? `Pulled ${res.meta.rowCount.toLocaleString()} loads` : 'Pull failed: ' + (res && res.error)); }
+    else location.reload();
+    if (configured) setTimeout(() => location.reload(), 900);   // popup.js re-reads defaults on load
+  }
+  function toast(msg) { const t = document.querySelector('.toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); }
+
+  $('settings-close').addEventListener('click', close);
+  sheet.addEventListener('click', e => { if (e.target === sheet) close(); });
+  $('settings-save').addEventListener('click', save);
+  $('settings-clear').addEventListener('click', async () => { await chrome.storage.local.clear(); toast('Cached data cleared'); setTimeout(() => location.reload(), 600); });
+  document.addEventListener('li-open-settings', open);
+  // Look up: drop the keyboard and the suggestion lists so the result is visible at once.
+  document.getElementById('lookup').addEventListener('submit', () => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); for (const id of ['o-list', 'd-list']) document.getElementById(id).classList.remove('show'); }, true);
+
+  // First run: nothing configured → open the settings sheet straight away.
+  document.addEventListener('DOMContentLoaded', async () => { const s = await chrome.storage.sync.get({ sourceUrl: '', spreadsheetId: '' }); if (!s.sourceUrl && !s.spreadsheetId) open(); });
+})();
