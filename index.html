@@ -33,11 +33,11 @@
   <div class="sheet" id="settings" hidden>
     <div class="sheet-card">
       <div class="sheet-head"><span class="title">Settings</span><span class="spacer"></span><button class="iconbtn" id="settings-close" title="Close">✕</button></div>
-      <label>Google Sheet link<span class="sub">paste the lane history sheet's URL (or its id); read through your Google Sheets connector</span><input type="text" id="s-spreadsheetId" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/d/…"></label>
-      <details class="adv"><summary>Self-hosted copy: Apps Script / CSV source</summary>
-      <label>Data source URL<span class="sub">Apps Script /exec URL (one line) or one published CSV link per line — only works when this page is hosted outside claude.ai</span><textarea id="s-sourceUrl" rows="3" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></label>
-      <label>Key<span class="sub">matches SECRET in the Apps Script; leave blank for CSV links</span><input type="password" id="s-secret" autocapitalize="off"></label>
-      </details>
+      <div class="src-connector"><label>Google Sheet link<span class="sub">paste the lane history sheet's address from the browser bar while it is open in Google Sheets; read through your Google Sheets connector</span><input type="text" id="s-spreadsheetId" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/d/…/edit"></label></div>
+      <div class="src-script">
+      <label>Data source URL<span class="sub">same as the extension: Lane Intel icon → ⚙ → Data source URL (the Apps Script /exec link, or one published CSV link per line)</span><textarea id="s-sourceUrl" rows="3" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></textarea></label>
+      <label>Access key<span class="sub">same as the extension's Access key; blank for CSV links</span><input type="password" id="s-secret" autocapitalize="off"></label>
+      </div>
       <label>History tabs<span class="sub">comma-separated; blank = Raw Data, TFL Data</span><input type="text" id="s-sheetName" placeholder="Raw Data, TFL Data" autocapitalize="off"></label>
       <label>Bid log tab<input type="text" id="s-bidsTab" placeholder="Stateside Bids"></label>
       <div class="row2">

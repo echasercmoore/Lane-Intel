@@ -10,10 +10,14 @@
   const getSettings = async () => Object.assign({}, DEFAULTS, await chrome.storage.sync.get(DEFAULTS));
   let geoLoading = null;
   function ensureGeo() { if (LI.Geo.ready()) return Promise.resolve(); if (!geoLoading) geoLoading = fetch('data/zips.json').then(r => r.json()).then(j => LI.Geo.load(j)); return geoLoading; }
-  const isAppsScript = url => /script\.google/.test(new URL(url).hostname);
+  function parseUrl(url) {
+    try { const u = new URL(url); if (!/^https?:$/.test(u.protocol)) throw 0; return u; }
+    catch (_) { throw new Error(`"${url.length > 60 ? url.slice(0, 57) + '…' : url}" is not a web address. The data source field should hold only the Apps Script link (https://script.google.com/macros/s/…/exec), one per line; the key goes in the Key box.`); }
+  }
+  const isAppsScript = url => /script\.google/.test(parseUrl(url).hostname);
 
   function buildUrl(url, settings, tab) {
-    const u = new URL(url);
+    const u = parseUrl(url);
     if (isAppsScript(url)) { if (settings.secret) u.searchParams.set('key', settings.secret); if (tab) u.searchParams.set('sheet', tab); u.searchParams.set('format', 'json'); }
     u.searchParams.set('_t', Date.now());
     return u.toString();
@@ -27,6 +31,8 @@
     const m = await mcp();
     if (!m) throw new Error('The Google Sheets connector is not available here. Open this page signed in to claude.ai with Google Sheets connected, or set the data source URL on a self-hosted copy.');
     const id = sheetId(settings);
+    if (/\/d\/e\//.test(String(settings.spreadsheetId))) throw new Error('That is a published-to-web link. Use the sheet\'s own address from the browser bar when it is open in Google Sheets (…/spreadsheets/d/<id>/edit).');
+    if (!/^[A-Za-z0-9_-]{20,}$/.test(id)) throw new Error(`"${id.length > 50 ? id.slice(0, 47) + '…' : id}" is not a Google Sheet id. Paste the sheet's address from the browser bar when it is open in Google Sheets (…/spreadsheets/d/<id>/edit).`);
     let payload;
     try {
       if (typeof m.server === 'function') { const srv = await m.server('Google Sheets'); payload = await srv.get_values({ spreadsheetId: id, range: `'${tab.replace(/'/g, "''")}'!A:ZZ` }); }
