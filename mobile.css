@@ -44,3 +44,5 @@ body.light { --black: #ECECEF; --silver: #161618; --silver-faint: #85858E; --mid
 .sheet .note { margin-top: 14px; }
 .sheet details.adv { margin-top: 14px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px 12px; }
 .sheet details.adv summary { cursor: pointer; font-size: 13px; color: var(--silver-faint); }
+.sheet .err { margin-top: 12px; padding: 10px 12px; border: 1px solid #F27281; border-radius: 10px; color: #F27281; font-size: 13px; line-height: 1.4; word-break: break-word; }
+.sheet .go:disabled { opacity: .6; }

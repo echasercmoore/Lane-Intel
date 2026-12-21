@@ -8,6 +8,8 @@
   async function open() {
     const s = await chrome.storage.sync.get(DEF);
     for (const k of KEYS) { const el = $('s-' + k); if (el) el.value = s[k] == null ? '' : String(s[k]); }
+    // Outside claude.ai there is no Sheets connector, so the Apps Script / CSV source is the one that matters: show it open.
+    const adv = document.querySelector('details.adv'); if (adv) adv.open = !/claude/i.test(location.hostname) || !!(s.sourceUrl && !s.spreadsheetId);
     sheet.hidden = false;
   }
   function close() { sheet.hidden = true; }
@@ -15,13 +17,18 @@
   async function save() {
     const out = {};
     for (const k of KEYS) { const el = $('s-' + k); if (!el) continue; let v = el.value.trim(); if (['defaultDays', 'fuelPerMile', 'targetMargin', 'refreshHours'].includes(k)) v = v === '' ? DEF[k] : +v; if (k === 'defaultRadius') v = v === 'zip3' ? 'zip3' : +v; out[k] = v; }
+    // An Apps Script /exec or published-CSV link pasted into the "Google Sheet link" field is a data source URL, not a sheet id.
+    if (/script\.google|output=csv|\/pub\?/.test(out.spreadsheetId)) { if (!out.sourceUrl) out.sourceUrl = out.spreadsheetId; out.spreadsheetId = ''; }
     await chrome.storage.sync.set(out);
-    close();
     const configured = !!(out.sourceUrl || out.spreadsheetId);
-    if (configured) { const res = await chrome.runtime.sendMessage({ type: 'refresh', reason: 'settings' }); toast(res && res.ok ? `Pulled ${res.meta.rowCount.toLocaleString()} loads` : 'Pull failed: ' + (res && res.error)); }
-    else location.reload();
-    if (configured) setTimeout(() => location.reload(), 900);   // popup.js re-reads defaults on load
+    if (!configured) { showError('Paste the Google Sheet link, or the Apps Script URL under "Self-hosted copy".'); return; }
+    const btn = $('settings-save'); btn.disabled = true; btn.textContent = 'Pulling…'; showError('');
+    const res = await chrome.runtime.sendMessage({ type: 'refresh', reason: 'settings' });
+    btn.disabled = false; btn.textContent = 'Save and pull data';
+    if (res && res.ok) { toast(`Pulled ${res.meta.rowCount.toLocaleString()} loads`); setTimeout(() => location.reload(), 700); }   // popup.js re-reads defaults on load
+    else showError(res && res.error || 'Pull failed');
   }
+  function showError(msg) { let el = $('settings-error'); if (!el) { el = document.createElement('div'); el.id = 'settings-error'; el.className = 'err'; document.querySelector('.sheet-actions').insertAdjacentElement('afterend', el); } el.textContent = msg; el.hidden = !msg; }
   function toast(msg) { const t = document.querySelector('.toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); }
 
   $('settings-close').addEventListener('click', close);
